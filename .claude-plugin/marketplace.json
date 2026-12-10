@@ -1,0 +1,16 @@
+{
+  "name": "ashk1m-cu-plugins",
+  "owner": {
+    "name": "ashk1m-cu"
+  },
+  "metadata": {
+    "description": "Plugins by ashk1m-cu for studying color in video."
+  },
+  "plugins": [
+    {
+      "name": "color-dot-map",
+      "description": "Turns one YouTube video (a link or search words, up to five minutes) into a color dot map: one dot per second, with a hover-able HTML page and a JSON/CSV data file.",
+      "source": "./plugins/color-dot-map"
+    }
+  ]
+}
