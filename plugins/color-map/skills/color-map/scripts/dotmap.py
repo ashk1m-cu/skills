@@ -4,7 +4,7 @@
     python3 dotmap.py "<YouTube link | search words | local video file>" [--out DIR] [options]
 
 Writes DIR/<id>/dotmap.html (hover any dot for its time and color), dotmap.json, dotmap.csv, settings.txt.
-Needs: ffmpeg, yt-dlp (only for links and searches), numpy, Pillow.
+Needs: ffmpeg, yt-dlp (only for links and searches), numpy, Pillow.  Run with --check to see what is missing.
 
 Rules (written before results, every one can be changed with an option):
   * Frames sampled at --fps (default 12), shrunk to 160x90. Per second, the frames are pooled.
@@ -18,11 +18,50 @@ Rules (written before results, every one can be changed with an option):
   * Nothing says warm or cool. A color is shown as hue, saturation and brightness, as it is.
   * The video file is deleted after measuring unless --keep-video is given.
 """
-import argparse, csv, json, os, re, shutil, subprocess, sys, tempfile
-import numpy as np
-from PIL import Image
+import argparse, csv, importlib.util, json, os, platform, re, shutil, subprocess, sys, tempfile
+try:
+    import numpy as np
+    from PIL import Image
+except ImportError:  # reported by --check or by require() below, with the install command
+    np = Image = None
 
 W, H, K = 160, 90, 3
+PKGS = [("numpy", "numpy"), ("PIL", "pillow")]
+
+
+# ---- first-run check: what is installed, what is missing, and the command to fix it ----
+def _hints():
+    s = platform.system()
+    if s == "Darwin":
+        return {"ffmpeg": "brew install ffmpeg", "yt-dlp": "brew install yt-dlp"}
+    if s == "Windows":
+        return {"ffmpeg": "winget install ffmpeg", "yt-dlp": "winget install yt-dlp"}
+    return {"ffmpeg": "sudo apt install ffmpeg   (or your package manager)", "yt-dlp": "pipx install yt-dlp   (or: python3 -m pip install yt-dlp)"}
+
+
+def setup_status(need_ytdlp, pkgs):
+    """List of (name, ok, how to install). ffprobe comes with ffmpeg."""
+    h, out = _hints(), []
+    out.append(("ffmpeg", shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None, h["ffmpeg"]))
+    out.append(("yt-dlp" + ("" if need_ytdlp else " (only for links)"), shutil.which("yt-dlp") is not None or not need_ytdlp, h["yt-dlp"]))
+    for mod, pipname in pkgs:
+        out.append((mod, importlib.util.find_spec(mod) is not None, f"{sys.executable} -m pip install {pipname}"))
+    return out
+
+
+def require(need_ytdlp, pkgs):
+    missing = [(n, how) for n, ok, how in setup_status(need_ytdlp, pkgs) if not ok]
+    if missing:
+        sys.exit("Setup is not finished. Missing:\n" + "\n".join(f"  - {n}: {how}" for n, how in missing)
+                 + "\nInstall those, then run the same command again. (Check any time with --check.)")
+
+
+def print_check(need_ytdlp, pkgs):
+    rows = setup_status(need_ytdlp, pkgs)
+    for n, ok, how in rows:
+        print(("ok       " if ok else "MISSING  ") + n + ("" if ok else "   -> " + how))
+    print("\nAll set." if all(ok for _, ok, _ in rows) else "\nInstall what is missing, then run --check again.")
+    sys.exit(0 if all(ok for _, ok, _ in rows) else 1)
 DEFAULT_RANGES = "red:345-15,orange:15-45,yellow:45-70,green:70-165,cyan:165-200,blue:200-240,purple:240-300,pink:300-345"
 
 
@@ -157,7 +196,8 @@ cv.onclick=e=>{const k=at(e);if(k>=0&&URL)open(URL+(URL.includes('?')?'&':'?')+'
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("source", help="YouTube link, search words, or a local video file")
+    ap.add_argument("source", nargs="?", default="", help="YouTube link, search words, or a local video file")
+    ap.add_argument("--check", action="store_true", help="check that ffmpeg, yt-dlp, numpy and Pillow are installed, then stop")
     ap.add_argument("--out", default="dotmap_out")
     ap.add_argument("--fps", type=float, default=12.0)
     ap.add_argument("--min-value", type=float, default=0.10)
@@ -166,6 +206,11 @@ def main():
     ap.add_argument("--max-seconds", type=int, default=300)
     ap.add_argument("--keep-video", action="store_true")
     a = ap.parse_args()
+    if a.check:
+        print_check(True, PKGS)
+    if not a.source:
+        ap.error("give a YouTube link, search words, or a video file (or --check to test your setup)")
+    require(not os.path.exists(a.source), PKGS)
     ranges = parse_ranges(a.ranges)
     work = tempfile.mkdtemp(prefix="dotmap_")
     path, info = fetch(a.source, work, a.max_seconds)

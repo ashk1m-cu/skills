@@ -1,0 +1,9 @@
+{
+  "name": "color-association-test",
+  "version": "0.1.0",
+  "description": "Tests a color association (for example BLACKPINK and pink) against a set of videos and a comparison set: optional prediction written first, share of the image in the chosen hue, a chance band from 10,000 shuffles, and sensitivity checks, as one chart.",
+  "author": {
+    "name": "ashk1m-cu"
+  },
+  "license": "MIT"
+}

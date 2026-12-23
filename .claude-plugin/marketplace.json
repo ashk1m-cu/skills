@@ -8,9 +8,19 @@
   },
   "plugins": [
     {
-      "name": "color-dot-map",
-      "description": "Turns one YouTube video (a link or search words, up to five minutes) into a color dot map: one dot per second, with a hover-able HTML page and a JSON/CSV data file.",
-      "source": "./plugins/color-dot-map"
+      "name": "color-map",
+      "description": "Turns one video (a YouTube link or search words, up to five minutes) into a color dot map: one dot per second, with a hover-able HTML page and a JSON/CSV data file.",
+      "source": "./plugins/color-map"
+    },
+    {
+      "name": "color-association-test",
+      "description": "Tests a color association (for example BLACKPINK and pink) against a set of videos and a comparison set: optional prediction written first, share of the image in the chosen hue, a chance band from 10,000 shuffles, and sensitivity checks, as one chart.",
+      "source": "./plugins/color-association-test"
+    },
+    {
+      "name": "color-in-wiki",
+      "description": "Tracks Wikipedia activity around a dated event such as an album release: pageviews, editing activity and color words across the revision history, on one page. Describes attention; does not claim influence.",
+      "source": "./plugins/color-in-wiki"
     }
   ]
 }

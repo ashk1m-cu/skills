@@ -1,5 +1,5 @@
 ---
-name: color-dot-map
+name: color-map
 description: Make a color dot map of one video: one dot per second, each colored by that second's biggest real color, as a hover-able HTML page plus a data file (JSON and CSV). Use when someone gives a YouTube link or search words and wants to see a video's colors second by second, or says "dot map", "color map" or "what colors does this video use". Works on any video up to five minutes (music video, ad, trailer), not only one artist's.
 ---
 
@@ -32,7 +32,13 @@ The video file is deleted after measuring (it is copyrighted). `--keep-video` ke
 python3 "<this skill's folder>/scripts/dotmap.py" "<link or search words>" --out dotmap_out
 ```
 
-Needs `ffmpeg`, `yt-dlp`, `numpy` and `Pillow`. If a Python package is missing, run `pip install numpy pillow` (or ask the user which Python environment they use). `<this skill's folder>` is the folder this `SKILL.md` is in. Open `dotmap.html` in a browser when it finishes.
+**First run: check the setup before anything else.** Run:
+
+```
+python3 "<this skill's folder>/scripts/dotmap.py" --check
+```
+
+It prints `ok` or `MISSING` for `ffmpeg` (with `ffprobe`), `yt-dlp`, `numpy` and `Pillow`, with the command that installs each missing one. Show the user the list. If something is missing, say what each install command does and **ask before running it**; the person may use a different Python environment or package manager. Do not download or install anything without a yes. Run `--check` again after installing. A local video file needs no `yt-dlp`. `<this skill's folder>` is the folder this `SKILL.md` is in. Open `dotmap.html` in a browser when it finishes.
 
 ## The rules, and how to change them
 
