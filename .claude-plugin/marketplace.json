@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "color-map",
-      "description": "Turns one video (a YouTube link or search words, up to five minutes) into a color dot map: one dot per second, with a hover-able HTML page and a JSON/CSV data file.",
+      "description": "Measures videos (YouTube links, search words or files, up to five minutes each) and builds one offline page to draw their colors five ways, adjust the color ranges, leave out skin tones, group videos and test one group against another.",
       "source": "./plugins/color-map"
     },
     {

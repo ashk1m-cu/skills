@@ -1,7 +1,7 @@
 {
   "name": "color-map",
-  "version": "0.1.0",
-  "description": "Turns one video (a YouTube link or search words, up to five minutes) into a color dot map: one dot per second, with a hover-able HTML page and a JSON/CSV data file.",
+  "version": "0.2.0",
+  "description": "Measures one or more videos once (YouTube links, search words or files, up to five minutes each), then builds one offline page to draw their colors five ways, read each second four ways, move the color borders, leave out skin tones, group the videos and test one group against another.",
   "author": {
     "name": "ashk1m-cu"
   },

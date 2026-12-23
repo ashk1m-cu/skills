@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color explorer</title>
+<style>
+:root{--bg:#000;--ink:#F4F5F8;--soft:#B5BAC7;--line:#2B2F3A;--panel:#0C0D11;--s1:8px;--s2:12px;--s3:16px;--s4:24px;--s5:32px;--s6:48px;--s7:64px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:var(--s6) var(--s4) var(--s7)}
+h1{font-size:34px;line-height:1.15;margin:0 0 var(--s2)}
+h2{font-size:22px;margin:var(--s7) 0 var(--s3)}
+h3{font-size:16px;margin:0 0 var(--s2)}
+p{max-width:75ch;margin:0 0 var(--s3)}
+small,.soft{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);margin:0 0 var(--s3)}
+.row>label,.row>.lab{color:var(--soft);min-width:150px}
+.seg{font:inherit;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+.seg[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.seg:focus-visible,select:focus-visible,input:focus-visible,.vt:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.seg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+select,input[type=number]{font:inherit;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+input[type=number]{width:76px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s7) var(--s6);margin:var(--s5) 0}
+.wall figure{margin:0;display:flex;flex-direction:column;justify-content:space-between}
+.wall canvas{width:100%;height:auto;display:block;background:#000}
+.wall figcaption{margin-top:var(--s4);font-weight:700}
+.wall figcaption small{display:block;font-weight:400}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:var(--s3) var(--s2)}
+.vt{cursor:pointer}.vt canvas{width:100%;aspect-ratio:1;display:block}
+.vt span{display:block;font-size:12px;color:var(--soft);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:var(--s4)}
+.res{font-size:18px;max-width:75ch}
+.res b{color:#fff}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#14161C;border:1px solid #3a3f4d;border-radius:8px;padding:8px 10px;font-size:13px;max-width:320px;display:none;white-space:pre-line}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.rng{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--s2) var(--s4)}
+.rng div{display:flex;align-items:center;gap:var(--s1)}
+.rng .nm{min-width:70px}
+.bars text{fill:var(--ink);font-size:14px}
+@media(max-width:700px){.wall{grid-template-columns:1fr}.row>label,.row>.lab{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Color explorer</h1>
+<p class="soft" id="intro"></p>
+
+<h2>Look at the colors</h2>
+<div class="row"><span class="lab">Group videos by</span><span id="c-group"></span></div>
+<div class="row"><span class="lab">Draw each group as</span><span id="c-view"></span></div>
+<div class="row"><span class="lab">Read each second as</span><span id="c-read"></span></div>
+<p class="soft" id="readnote"></p>
+<div class="row"><span class="lab">Highlight a color</span><span id="c-hl"></span></div>
+<div class="wall" id="wall"></div>
+<small id="viewnote"></small>
+
+<h2>Where each color starts and ends</h2>
+<p>Colors blend into each other, so every border is a choice. Change a number to move a border. Highlighting, the table below and the tests all follow these ranges. Hue is in degrees, 0 to 360 around the color wheel; a range may wrap past 360 (red is 345 to 15).</p>
+<div class="rng" id="ranges"></div>
+<div class="row" style="margin-top:var(--s3)"><button class="seg" id="reset">Reset to the default ranges</button></div>
+
+<h2>How much of the image is each color?</h2>
+<div class="row"><span class="lab">Leave out skin tones</span><span id="c-skin"></span></div>
+<div id="thr"></div>
+<p class="soft" id="floornote"></p>
+<div style="overflow-x:auto"><table id="share"></table></div>
+<small>Each cell is the middle (median) video's share of the whole image, for the videos in that group. The number of videos is in the header.</small>
+
+<h2>Compare two groups</h2>
+<div class="panel">
+<div class="row"><label for="m-meas">Measure</label><select id="m-meas"></select></div>
+<div class="row" id="m-rrow"><label for="m-range">Color range</label><select id="m-range"></select></div>
+<div class="row"><label for="m-a">Group A</label><select id="m-a"></select><label for="m-b" style="min-width:0">against</label><select id="m-b"></select></div>
+<p class="res" id="result"></p>
+<small id="resnote"></small>
+</div>
+
+<h2>Every video on its own</h2>
+<p class="soft" id="barnote"></p>
+<div id="bars" class="bars"></div>
+<div class="row" style="margin-top:var(--s4)"><button class="seg" id="csv">Download the numbers (CSV)</button></div>
+
+<h2>How this was measured, and what it can't tell you</h2>
+<div id="method"></div>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const DATA=/*DATA*/[];
+const $=id=>document.getElementById(id);
+const DEF=[["red",345,15],["orange",15,45],["yellow",45,70],["green",70,165],["cyan",165,200],["blue",200,260],["purple",260,300],["pink",300,345]];
+const S={view:"dots",read:"hue",by:"group",sel:null,skin:false,floor:25,sat:25,lmin:15,lmax:90,meas:"share",range:0,A:0,B:1};
+const HAS=DATA.every(v=>v.hist);
+DATA.forEach(v=>{if(!v.hist)return;const h=v.hist,n=h.k.length,sk=new Map(h.sk.map((k,i)=>[k,h.sc[i]]));v._q={n,h:new Uint16Array(n),sb:new Uint8Array(n),lb:new Uint8Array(n),c:new Float64Array(n),sk:new Float64Array(n)};h.k.forEach((k,i)=>{v._q.h[i]=Math.floor(k/400);v._q.sb[i]=Math.floor((k%400)/20);v._q.lb[i]=k%20;v._q.c[i]=h.c[i];v._q.sk[i]=sk.get(k)||0})});
+let RANGES=DEF.map(r=>r.slice());
+const inR=(h,lo,hi)=>{h=((h%360)+360)%360;lo=((lo%360)+360)%360;hi=((hi%360)+360)%360;return lo<hi?(h>=lo&&h<hi):(h>=lo||h<hi)};
+const mid=r=>{const w=((r[2]-r[1])%360+360)%360;return(r[1]+w/2)%360};
+const col=(h,l=58)=>`hsl(${h} 85% ${l}%)`;
+const huefill=(h,L)=>h<0?`hsl(0 0% ${Math.min(55,Math.max(8,L*.7))}%)`:`hsl(${h} 70% ${Math.min(72,Math.max(16,L))}%)`;
+const HC={};function hx(h){if(HC[h])return HC[h];const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let H=0;if(d){H=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;H=(H*60+360)%360}const L=(mx+mn)/2;return HC[h]={h:H,sl:d?d/(1-Math.abs(2*L-1)):0,sv:mx?d/mx:0,v:mx,l:L}}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const med=a=>{a=a.slice().sort((x,y)=>x-y);const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2};
+const pct=v=>{const p=v*100;return(p>=10?p.toFixed(0):p>=1?p.toFixed(1):p.toFixed(2))+"%"};
+const mmss=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const clean=t=>t.replace(/\s*[\(\[](official|music|video|lyric|hd|4k)[^\)\]]*[\)\]]/ig,"").trim();
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+// ---------- groups
+function groups(){const m=new Map();DATA.forEach(v=>{const k=S.by==="video"?v.id:S.by==="year"?String(v.year||"Unknown year"):(v.group||"All videos");if(!m.has(k))m.set(k,{name:S.by==="video"?clean(v.title):k,vids:[]});m.get(k).vids.push(v)});
+ const a=[...m.values()];if(S.by==="year")a.sort((p,q)=>(parseInt(p.name)||9999)-(parseInt(q.name)||9999));else if(S.by==="group")a.sort((p,q)=>p.name.localeCompare(q.name));return a}
+
+// ---------- one second of one video
+function sec(v,k,K){return Math.min(v.secs-1,Math.floor((k+.5)*v.secs/K))}
+function cell(v,k,K,reading){const s=sec(v,k,K);
+ if(reading==="hue"){const p=v.dots[s];return{cols:[[huefill(p[0],p[1]),1]],h:p[0],lum:p[1],s}}
+ const e=v.pal[s];let pick=e[0];
+ if(reading==="chromatic"){const f=e.find(c=>{const q=hx(c[0]);return q.sv>=.15&&q.v>=.10});if(f)pick=f}
+ const q=hx(pick[0]),colored=q.sl>=.25&&q.l>=.15&&q.l<=.9;
+ const cols=reading==="weighted"?e.map(c=>["#"+c[0],Math.max(1,c[1])]):[["#"+pick[0],1]];
+ return{cols,h:colored?q.h:-1,lum:q.l*100,s}}
+const _sp={};function sprite(c){if(_sp[c])return _sp[c];const s=document.createElement("canvas");s.width=s.height=64;const g=s.getContext("2d");g.fillStyle=c;g.fillRect(0,0,1,1);const px=g.getImageData(0,0,1,1).data;g.clearRect(0,0,64,64);const gr=g.createRadialGradient(32,32,2,32,32,32),rgb=px[0]+","+px[1]+","+px[2];gr.addColorStop(0,`rgba(${rgb},.85)`);gr.addColorStop(.35,`rgba(${rgb},.28)`);gr.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=gr;g.fillRect(0,0,64,64);return _sp[c]=s}
+const _px=document.createElement("canvas");_px.width=_px.height=1;const _pg=_px.getContext("2d",{willReadFrequently:true});
+function colorInfo(c){_pg.clearRect(0,0,1,1);_pg.fillStyle=c;_pg.fillRect(0,0,1,1);const[r,g,b]=_pg.getImageData(0,0,1,1).data,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){const t=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h=(t*60+360)%360}const Sv=mx?d/mx:0;return"#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("")+(Sv<.05||mx<26?"  no clear hue":"  hue "+Math.round(h)+"°")+"  saturation "+Math.round(Sv*100)+"%  brightness "+Math.round(mx/2.55)+"%"}
+
+// ---------- drawing: dots, rings, quilt, barcode (each video is a grid of small pictures, below)
+const dimmed=h=>{if(S.sel==null)return 1;const r=RANGES[S.sel];return h>=0&&inR(h,r[1],r[2])?1:.16};
+function draw(cvs,vids,view,reading){const SZ=cvs.width,x=cvs.getContext("2d"),n=vids.length,K=view==="rings"?120:view==="quilt"?72:32;
+ const rowv=view==="quilt",rh0=Math.min(.9*SZ/n,SZ/8),H=rowv?Math.round(n*rh0+.1*SZ):SZ;if(cvs.height!==H)cvs.height=H;x.clearRect(0,0,SZ,H);cvs._m=null;
+ const split=(cols,a,b,fn)=>{const tot=cols.reduce((p,c)=>p+c[1],0);let t=0;cols.forEach(c=>{const f0=t/tot;t+=c[1];fn(c[0],a+(b-a)*f0,a+(b-a)*t/tot)})};
+ if(view==="rings"){const c=SZ/2,R=c-2,r0=R*.2,th=(R-r0)/n;vids.forEach((v,i)=>{const r1=r0+th*i,r2=r1+th+.6;for(let k=0;k<K;k++){const d=cell(v,k,K,reading),a0=-Math.PI/2+k/K*2*Math.PI,a1=-Math.PI/2+(k+1)/K*2*Math.PI+.012;x.globalAlpha=dimmed(d.h);split(d.cols,r1,r2,(f,ra,rb)=>{x.fillStyle=f;x.beginPath();x.arc(c,c,rb,a0,a1);x.arc(c,c,ra,a1,a0,true);x.closePath();x.fill()})}});cvs._m={view,c,r0,th,n,K,vids}}
+ else if(view==="barcode"){const cw=SZ/(n*K),y0=SZ*.1,hh=SZ*.8;vids.forEach((v,i)=>{for(let k=0;k<K;k++){const d=cell(v,k,K,reading);x.globalAlpha=dimmed(d.h);split(d.cols,y0,y0+hh,(f,ya,yb)=>{x.fillStyle=f;x.fillRect((i*K+k)*cw,ya,cw+.6,yb-ya)})}});cvs._m={view,cw,n,K,vids}}
+ else if(view==="dots"){const N=96,seq=[];vids.forEach(v=>{for(let k=0;k<N;k++)seq.push([v,k])});const nn=seq.length,cols=Math.max(1,Math.ceil(Math.sqrt(nn))),rws=Math.ceil(nn/cols),cw=SZ/cols,ch=SZ/rws,cs=Math.min(cw,ch),P=[];
+  x.fillStyle="#000";x.fillRect(0,0,SZ,SZ);
+  seq.forEach(([v,k],i)=>{const d=cell(v,k,N,reading),c=d.cols[0][0],l=Math.min(1,d.lum/70);P.push({cx:(i%cols+.5)*cw,cy:(Math.floor(i/cols)+.5)*ch,c,l,a:dimmed(d.h)})});
+  x.globalCompositeOperation="lighter";P.forEach(p=>{const g=(.12+.55*p.l)*p.a;if(g>.02){x.globalAlpha=Math.min(1,g);const r=cs*1.25;x.drawImage(sprite(p.c),p.cx-r,p.cy-r,2*r,2*r)}});
+  x.globalCompositeOperation="source-over";P.forEach(p=>{x.globalAlpha=p.a;x.fillStyle=p.c;x.beginPath();x.arc(p.cx,p.cy,cs*(.08+.40*Math.sqrt(p.l)),0,7);x.fill()});
+  cvs._m={view,cols,cw,ch,seq,N,P};x.globalAlpha=1;return}
+ else{const rh=rh0,cw=SZ/K,y0=(H-rh*n)/2;vids.forEach((v,i)=>{for(let k=0;k<K;k++){const d=cell(v,k,K,reading);x.globalAlpha=dimmed(d.h);split(d.cols,y0+i*rh,y0+(i+1)*rh,(f,ya,yb)=>{x.fillStyle=f;x.fillRect(k*cw,ya,cw+.6,yb-ya+.4)})}});cvs._m={view,y0,rh,cw,K,n,vids}}
+ x.globalAlpha=1}
+function vgrid(box,vids){box.innerHTML="";const R=32,W=192;vids.forEach(v=>{const d=document.createElement("div");d.className="vt";d.tabIndex=0;d.setAttribute("role","link");d.dataset.tip=clean(v.title)+(v.year?" ("+v.year+")":"")+(v.url?"\nClick to open the video":"");
+  const c=document.createElement("canvas");c.width=c.height=W;const g=c.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,W,W);
+  for(let r=0;r<R;r++){const k=r*3+1,e=cell(v,k,96,"weighted"),ent=v.pal[sec(v,k,96)],cols=ent.map(q=>["#"+q[0],q[1]]),tot=Math.max(100,cols.reduce((a,b)=>a+b[1],0));g.globalAlpha=dimmed(e.h);let x0=0;cols.forEach(([f,w])=>{const x1=x0+W*w/tot;g.fillStyle=f;g.fillRect(Math.round(x0),Math.floor(r*W/R),Math.ceil(x1-x0),Math.ceil(W/R)-1);x0=x1})}
+  d.appendChild(c);const sp=document.createElement("span");sp.textContent=(v.year?v.year+" ":"")+clean(v.title);d.appendChild(sp);const go=()=>v.url&&window.open(v.url,"_blank","noopener");d.onclick=go;d.onkeydown=e=>{if(e.key==="Enter")go()};box.appendChild(d)})}
+
+// ---------- the wall
+function wall(){const box=$("wall");box.innerHTML="";const G=groups();
+ G.forEach(g=>{const f=document.createElement("figure"),cvs=document.createElement("canvas");cvs.width=cvs.height=900;cvs.setAttribute("role","img");cvs.setAttribute("aria-label",`${g.name}: ${g.vids.length} video${g.vids.length>1?"s":""}, drawn as ${S.view}.`);f.appendChild(cvs);
+  const vg=document.createElement("div");vg.className="vgrid";f.appendChild(vg);f.insertAdjacentHTML("beforeend",`<figcaption>${g.name.replace(/</g,"&lt;")}<small>${g.vids.length} video${g.vids.length>1?"s":""}</small></figcaption>`);box.appendChild(f);
+  if(S.view==="videos"){cvs.style.display="none";vgrid(vg,g.vids)}else{vg.style.display="none";draw(cvs,g.vids,S.view,S.read)}});
+ box.style.gridTemplateColumns=S.view==="videos"?"1fr":""}
+
+// ---------- hover and click
+const tip=$("tip");
+function where(cvs,e){const m=cvs._m;if(!m)return null;const r=cvs.getBoundingClientRect(),sx=cvs.width/r.width,x=(e.clientX-r.left)*sx,y=(e.clientY-r.top)*sx;
+ if(m.view==="dots"){const i=Math.floor(y/m.ch)*m.cols+Math.floor(x/m.cw);const q=m.seq[i];return q?{v:q[0],k:q[1],K:m.N}:null}
+ if(m.view==="barcode"){const j=Math.floor(x/m.cw),i=Math.floor(j/m.K);return m.vids[i]?{v:m.vids[i],k:j%m.K,K:m.K}:null}
+ if(m.view==="quilt"){const i=Math.floor((y-m.y0)/m.rh);return m.vids[i]&&i>=0?{v:m.vids[i],k:Math.min(m.K-1,Math.floor(x/m.cw)),K:m.K}:null}
+ if(m.view==="rings"){const dx=x-m.c,dy=y-m.c,rr=Math.hypot(dx,dy),i=Math.floor((rr-m.r0)/m.th);if(i<0||i>=m.n)return null;const a=((Math.atan2(dy,dx)+Math.PI/2)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);return{v:m.vids[i],k:Math.min(m.K-1,Math.floor(a/(2*Math.PI)*m.K)),K:m.K}}}
+function text(w){const d=cell(w.v,w.k,w.K,S.read==="weighted"?"dominant":S.read==="hue"?"dominant":S.read);return clean(w.v.title)+(w.v.year?" ("+w.v.year+")":"")+"\n"+mmss(d.s)+"  ·  "+Math.round((w.k+.5)/w.K*100)+"% of the way through\n"+colorInfo(d.cols[0][0])+(w.v.url?"\nClick to open the video at this second":"")}
+document.addEventListener("mousemove",e=>{let t=e.target,txt=null;if(t.tagName==="CANVAS"&&t._m){const w=where(t,e);if(w)txt=text(w)}else{const d=t.closest&&t.closest("[data-tip]");if(d)txt=d.dataset.tip;const g=t.closest&&t.closest("[data-t]");if(g)txt=g.dataset.t}
+ if(!txt){tip.style.display="none";return}tip.textContent=txt;tip.style.display="block";const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.min(e.clientY+16,innerHeight-tip.offsetHeight-8);tip.style.left=x+"px";tip.style.top=y+"px"});
+document.addEventListener("click",e=>{const t=e.target;if(t.tagName==="CANVAS"&&t._m){const w=where(t,e);if(w&&w.v.url){const s=cell(w.v,w.k,w.K,"dominant").s;window.open(w.v.url+(/youtube\.com/.test(w.v.url)?"&t="+s+"s":""),"_blank","noopener")}}});
+
+// ---------- numbers
+const bi=()=>S.floor===15?[0,1,2]:S.floor===25?[1,2]:[2];
+const _mk={};function hueMask(r){const k=r[1]+"|"+r[2];if(_mk[k])return _mk[k];const m=new Uint8Array(360);for(let h=0;h<360;h++)m[h]=inR(h,r[1],r[2])?1:0;return _mk[k]=m}
+function passes(q,i){return q.sb[i]>=S.sat/5&&q.lb[i]>=S.lmin/5&&q.lb[i]<S.lmax/5}
+function share(v,r){if(HAS){const q=v._q,m=hueMask(r);let t=0;for(let i=0;i<q.n;i++){if(m[q.h[i]]&&passes(q,i))t+=S.skin?q.c[i]-q.sk[i]:q.c[i]}return t/v.hist.n}
+ const src=S.skin?v.noskin:v.bands;let t=0;for(let h=0;h<360;h++)if(inR(h,r[1],r[2]))bi().forEach(b=>t+=src[b][h]);return t/1e6}
+function coloredShare(v){if(!HAS)return v.mean.colored/100;const q=v._q;let t=0;for(let i=0;i<q.n;i++)if(passes(q,i))t+=S.skin?q.c[i]-q.sk[i]:q.c[i];return t/v.hist.n}
+function measure(v){if(S.meas==="light")return v.mean.lightness/100;if(S.meas==="sat")return v.mean.saturation/100;if(S.meas==="colored")return coloredShare(v);return share(v,S.meas==="custom"?CUSTOM:RANGES[S.range])}
+let CUSTOM=["custom",0,30];
+function exactOrShuffle(a,b){const pool=a.concat(b),N=pool.length,na=a.length,obs=Math.abs(mean(a)-mean(b));let tot=1;for(let i=0;i<na;i++)tot=tot*(N-i)/(i+1);
+ if(tot<=30000){let hit=0,cnt=0;const idx=[];(function rec(st,left){if(!left){let sa=0,sb=0;const set=new Set(idx);for(let i=0;i<N;i++)set.has(i)?sa+=pool[i]:sb+=pool[i];cnt++;if(Math.abs(sa/na-sb/(N-na))>=obs-1e-12)hit++;return}for(let i=st;i<=N-left;i++){idx.push(i);rec(i+1,left-1);idx.pop()}})(0,na);return{hit,D:cnt,exact:true}}
+ const r=rng(20261223),D=3000,x=pool.slice();let hit=0;for(let d=0;d<D;d++){for(let i=0;i<na;i++){const j=i+Math.floor(r()*(N-i)),t=x[i];x[i]=x[j];x[j]=t}let sa=0,sb=0;for(let i=0;i<N;i++)i<na?sa+=x[i]:sb+=x[i];if(Math.abs(sa/na-sb/(N-na))>=obs-1e-12)hit++}return{hit,D,exact:false}}
+
+// ---------- panels
+function seg(box,items,key,after){box.innerHTML="";items.forEach(([v,n,c])=>{const b=document.createElement("button");b.className="seg";b.innerHTML=(c?`<i style="background:${c}"></i>`:"")+n;b.setAttribute("aria-pressed",S[key]===v);b.onclick=()=>{S[key]=v;after()};box.appendChild(b)})}
+function controls(){
+ seg($("c-group"),[["group","Group label"],["year","Year"],["video","Each video alone"]],"by",()=>{S.A=0;S.B=1;all()});
+ seg($("c-view"),[["dots","Dots"],["videos","Each video"],["rings","Rings"],["quilt","Quilt"],["barcode","Barcode"]],"view",all);
+ seg($("c-read"),[["weighted","Weighted"],["dominant","Dominant"],["chromatic","Chromatic"],["hue","Main hue"]],"read",all);
+ $("readnote").textContent={weighted:"All three main colors of each second, sized by how much of the frame each fills.",dominant:"Only the biggest of the three colors, even if it is gray or black.",chromatic:"The biggest color that is clearly colored; gray and black are skipped when a real color is present.",hue:"Only the hue of the biggest colored area, drawn at a fixed saturation. Changing how a second is read changes the picture, not the measurements behind the numbers."}[S.read];
+ $("viewnote").textContent={dots:"One dot per sample, left to right and top to bottom, videos in order. Hover a dot for its time and color; click to open the video at that second.",videos:"One small picture per video. Each row of the picture is a stretch of the video, split by the colors in it. Click to open the video.",rings:"One ring per video, oldest in the middle, going around like a clock from the top.",quilt:"One strip per video, left to right through the video.",barcode:"All videos side by side, left to right, each second a thin stripe."}[S.view];
+ const hl=$("c-hl");hl.innerHTML="";[["All colors",null]].concat(RANGES.map((r,i)=>[r[0],i])).forEach(([n,i])=>{const b=document.createElement("button");b.className="seg";b.innerHTML=(i!=null?`<i style="background:${col(mid(RANGES[i]))}"></i>`:"")+n;b.setAttribute("aria-pressed",S.sel===i);b.onclick=()=>{S.sel=i;wall();controls()};hl.appendChild(b)});
+ seg($("c-skin"),[[false,"Keep them"],[true,"Leave them out"]],"skin",()=>{tables();compare();bars();controls()});
+ thresholds();
+ $("floornote").textContent=(HAS?"The pictures above are drawn from each second's three main colors, so they do not change with these sliders. The table, the test and the bars do. ":"")+(S.skin?"Skin tones here are the orange range (hue 15 to 45) at moderate saturation and brightness. Leaving them out also removes other muted oranges, so it is a rough filter.":"Skin tones fall in the orange range and can make a close-up read warmer than the rest of the video.");
+}
+function thresholds(){const box=$("thr");box.innerHTML="";const refresh=()=>{tables();compare();bars()};
+ if(!HAS){const r=document.createElement("div");r.className="row";r.innerHTML='<span class="lab">Count a pixel as colored from saturation</span><span id="c-floor"></span>';box.appendChild(r);seg($("c-floor"),[[15,"15% (pale colors count)"],[25,"25% (default)"],[40,"40% (vivid only)"]],"floor",()=>{refresh();thresholds()});return}
+ const row=(label,key,min,max,note)=>{const r=document.createElement("div");r.className="row";const id="th-"+key;r.innerHTML=`<label class="lab" for="${id}" style="color:var(--soft);min-width:240px">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="5" value="${S[key]}" style="width:260px"><output id="${id}-o" style="min-width:48px">${S[key]}%</output>`;box.appendChild(r);const i=r.querySelector("input");i.oninput=()=>{S[key]=+i.value;if(S.lmin>=S.lmax){if(key==="lmin"){S.lmax=Math.min(100,S.lmin+5)}else{S.lmin=Math.max(0,S.lmax-5)}}box.querySelectorAll("input").forEach(x=>{x.value=S[x.id.slice(3)];$(x.id+"-o").textContent=S[x.id.slice(3)]+"%"});refresh()}};
+ row("Lowest saturation that counts as colored","sat",5,95);row("Darkest that counts as colored (lightness)","lmin",0,95);row("Lightest that counts as colored (lightness)","lmax",5,100);
+ const rr=document.createElement("div");rr.className="row";rr.innerHTML='<button class="seg" id="thr-reset">Use the project\'s settings (saturation 25%, lightness 15% to 90%)</button>';box.appendChild(rr);$("thr-reset").onclick=()=>{S.sat=25;S.lmin=15;S.lmax=90;thresholds();refresh()}}
+function rangeEditor(){const box=$("ranges");box.innerHTML="";RANGES.forEach((r,i)=>{const d=document.createElement("div");d.innerHTML=`<span class="sw" style="background:${col(mid(r))}"></span><span class="nm">${r[0]}</span><input type="number" min="0" max="360" value="${r[1]}" aria-label="${r[0]} starts at"><span>to</span><input type="number" min="0" max="360" value="${r[2]}" aria-label="${r[0]} ends at"><span class="soft">°</span>`;const [a,b]=d.querySelectorAll("input");a.onchange=()=>{r[1]=((+a.value%360)+360)%360;ranges()};b.onchange=()=>{r[2]=((+b.value%360)+360)%360;ranges()};box.appendChild(d)})}
+function ranges(){rangeEditor();all()}
+function tables(){const G=groups(),t=$("share");let h="<thead><tr><th>Color</th>"+G.map(g=>`<th class="n">${g.name.replace(/</g,"&lt;")} (${g.vids.length})</th>`).join("")+"</tr></thead><tbody>";
+ RANGES.forEach(r=>{h+=`<tr><th scope="row"><span class="sw" style="background:${col(mid(r))}"></span>${r[0]} <small>${r[1]}° to ${r[2]}°</small></th>`+G.map(g=>`<td class="n">${pct(med(g.vids.map(v=>share(v,r))))}</td>`).join("")+"</tr>"});
+ h+=`<tr><th scope="row">Brightness <small>mean lightness</small></th>`+G.map(g=>`<td class="n">${Math.round(med(g.vids.map(v=>v.mean.lightness)))}%</td>`).join("")+"</tr>";
+ h+=`<tr><th scope="row">Saturation <small>mean, all pixels</small></th>`+G.map(g=>`<td class="n">${Math.round(med(g.vids.map(v=>v.mean.saturation)))}%</td>`).join("")+"</tr>";
+ h+=`<tr><th scope="row">Colored share <small>pixels at 25%+ saturation</small></th>`+G.map(g=>`<td class="n">${Math.round(med(g.vids.map(v=>v.mean.colored)))}%</td>`).join("")+"</tr></tbody>";t.innerHTML=h}
+function setup(){const m=$("m-meas");m.innerHTML=[["share","Share of the image in a color range"],["light","Brightness (mean lightness)"],["sat","Saturation (mean)"],["colored","Share of the image that is colored"]].map(([v,n])=>`<option value="${v}">${n}</option>`).join("");m.value=S.meas==="custom"?"share":S.meas;
+ m.onchange=()=>{S.meas=m.value;rangeSel();compare();bars()};rangeSel()}
+function rangeSel(){const r=$("m-range");$("m-rrow").style.display=S.meas==="share"||S.meas==="custom"?"":"none";r.innerHTML=RANGES.map((x,i)=>`<option value="${i}">${x[0]} (${x[1]}° to ${x[2]}°)</option>`).join("");r.value=S.range;r.onchange=()=>{S.range=+r.value;compare();bars()}}
+function gsel(){const G=groups();["m-a","m-b"].forEach((id,j)=>{const s=$(id),cur=j?S.B:S.A;s.innerHTML=G.map((g,i)=>`<option value="${i}">${g.name.replace(/</g,"&lt;")} (${g.vids.length})</option>`).join("");s.value=String(Math.min(cur,G.length-1));s.onchange=()=>{S[j?"B":"A"]=+s.value;compare()}})}
+function compare(){const G=groups(),res=$("result"),nt=$("resnote");if(G.length<2){res.textContent="Add videos with a second group label, or group by year or by video, to compare two groups.";nt.textContent="";return}
+ const A=G[Math.min(S.A,G.length-1)],B=G[Math.min(S.B,G.length-1)];if(A===B){res.textContent="Pick two different groups.";nt.textContent="";return}
+ const a=A.vids.map(measure),b=B.vids.map(measure),what=S.meas==="share"?`the share of the image in ${RANGES[S.range][0]} (${RANGES[S.range][1]}° to ${RANGES[S.range][2]}°)`:{light:"brightness",sat:"saturation",colored:"the colored share of the image"}[S.meas];
+ const ma=mean(a),mb=mean(b),T=exactOrShuffle(a,b),f=v=>S.meas==="share"||S.meas==="colored"?pct(v):Math.round(v*100)+"%";
+ const top=a.indexOf(Math.max(...a)),a2=a.filter((_,i)=>i!==top),T2=a2.length>=1&&a2.length+b.length>=3?exactOrShuffle(a2,b):null;
+ res.innerHTML=`For ${what}, <b>${A.name}</b> averages <b>${f(ma)}</b> (${a.length} video${a.length>1?"s":""}) and <b>${B.name}</b> averages <b>${f(mb)}</b> (${b.length}). That is ${mb>0?`<b>${(ma/mb).toFixed(2)} times</b> as much`:"a gap too large to give a ratio"}. A gap this big, in either direction, came up in <b>${T.hit.toLocaleString()} of ${T.D.toLocaleString()}</b> ${T.exact?"possible ways to split these videos":"random shuffles of the group labels"} (p = ${(T.hit/T.D).toFixed(3)}).`;
+ nt.innerHTML=`${T.exact?"Every possible split was counted, so this is exact.":"The shuffle uses 3,000 random splits."} A small p means shuffling the labels rarely makes a gap this big; it does not say why the gap exists. `+(T2?`Without ${A.name}'s highest video (${clean(A.vids[top].title)}), the gap is ${f(mean(a2))} against ${f(mb)}, p = ${(T2.hit/T2.D).toFixed(3)}. `:"")+`This describes the videos you chose, not all videos. A color's share can only be called high or low against a comparison set; add one as a group.`}
+const GC=i=>`hsl(${(i*137.5)%360} 55% 62%)`;
+function bars(){const G=groups(),box=$("bars"),all=[];G.forEach((g,gi)=>g.vids.forEach(v=>all.push({v,g:gi,x:measure(v)})));all.sort((p,q)=>q.x-p.x);
+ const what=S.meas==="share"?`the share of the image in ${RANGES[S.range][0]}`:{light:"brightness",sat:"saturation",colored:"the colored share"}[S.meas],f=v=>S.meas==="light"||S.meas==="sat"?Math.round(v*100)+"%":pct(v);
+ $("barnote").textContent=`One bar per video, for ${what}, highest first. Hover for the title; click to open the video.`+(G.length>1?" Bars are colored by group.":"");
+ const rh=30,W=900,L=330,Q=800,H=all.length*rh+10,mx=Math.max(...all.map(r=>r.x),1e-9)*1.1;let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Each video's value for ${what}">`;
+ all.forEach((r,i)=>{const y=5+i*rh,w=Math.max(2,r.x/mx*(Q-L)),t=clean(r.v.title),lab=(t.length>38?t.slice(0,37)+"…":t)+(r.v.year?" ("+r.v.year+")":"");s+=`<g data-t="${(t+(r.v.year?" ("+r.v.year+")":"")+"\n"+f(r.x)).replace(/"/g,"&quot;")}" ${r.v.url?`style="cursor:pointer" tabindex="0" role="link" data-u="${r.v.url}"`:""}><text x="0" y="${y+19}">${lab.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</text><rect x="${L}" y="${y+4}" width="${w}" height="${rh-11}" rx="3" fill="${GC(r.g)}"/><text x="${L+w+8}" y="${y+19}" font-weight="700">${f(r.x)}</text></g>`});
+ box.innerHTML=s+"</svg>";box.querySelectorAll("[data-u]").forEach(g=>{const go=()=>window.open(g.dataset.u,"_blank","noopener");g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter")go()}});
+ if(G.length>1){box.insertAdjacentHTML("beforeend",`<div class="row" style="margin-top:12px">`+G.map((g,i)=>`<span><span class="sw" style="background:${GC(i)}"></span>${g.name.replace(/</g,"&lt;")}</span>`).join("")+"</div>")}}
+function csv(){const rows=[["id","title","group","year","seconds","lightness_mean_pct","saturation_mean_pct","colored_share_pct"].concat(RANGES.map(r=>`${r[0]}_${r[1]}-${r[2]}_share_pct (${S.skin?"skin left out":"skin kept"}, ${HAS?"saturation "+S.sat+"%+, lightness "+S.lmin+"-"+S.lmax+"%":"saturation floor "+S.floor+"%"})`))];
+ DATA.forEach(v=>rows.push([v.id,v.title,v.group,v.year,v.secs,v.mean.lightness,v.mean.saturation,v.mean.colored].concat(RANGES.map(r=>(share(v,r)*100).toFixed(3)))));
+ const t=rows.map(r=>r.map(c=>`"${String(c==null?"":c).replace(/"/g,'""')}"`).join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download="color_explorer.csv";a.click()}
+function all(){controls();wall();tables();rangeSel();gsel();compare();bars()}
+$("reset").onclick=()=>{RANGES=DEF.map(r=>r.slice());ranges()};$("csv").onclick=csv;
+$("intro").textContent=`${DATA.length} video${DATA.length>1?"s":""}, measured once. Everything below recalculates in the page: change how the colors are drawn, read and grouped, move the color borders, and test one group against another.`;
+$("method").innerHTML=`<p><b>The measure.</b> One frame per second, shrunk to 160×90, with black bars at the frame edge cropped. A pixel counts as colored if its saturation and lightness are inside the limits you set (by default saturation 25% or more and lightness 15 to 90%, the project's settings); its hue goes in a 1° bin. The sliders work in steps of 5%. Skin-range pixels (hue 15° to 45°, moderate saturation and brightness) can be left out. Each second also keeps a 3-color palette, a main hue and its mean lightness.</p>
+<p><b>The ranges are choices.</b> Where blue ends and purple begins changes results. Try moving a border and see whether a conclusion survives.</p>
+<p><b>The test.</b> It shuffles which videos belong to which group and counts how often chance alone gives a gap as big as the real one. With few videos it counts every possible split. It treats each video as one observation. It cannot say why a gap exists, and videos you picked yourself do not represent all videos.</p>
+<p><b>What it can't tell you.</b> One video is one video. A share of an image is only high or low relative to a comparison set, which you add as a group. Frames come from YouTube at low resolution, one per second. Compression, letterboxing and fades are part of what is measured.</p>
+<p class="soft">Videos: ${DATA.map(v=>clean(v.title).replace(/</g,"&lt;")+" ("+v.secs+" s)").join("; ")}.</p>`;
+setup();rangeEditor();all();
+</script>
+</body>
+</html>
