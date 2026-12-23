@@ -106,4 +106,4 @@ python3 plugins/color-association-test/skills/color-association-test/scripts/cla
 
 **What it cannot do:** it counts color, not meaning; skin tones are not removed; the hue window and the baseline are your choices and change the answer; with two or three videos it gives a rank, not proof; trying many claims on the same data makes some pass by luck. It does not judge your prediction.
 
-**Checked on:** 16 BLACKPINK videos against 41 chart videos (ratio 3.2×, p = 0.0001), and an association that should fail (the same group tested for green: 0.4×, p = 0.83).
+**Checked on:** 16 BLACKPINK videos against 41 chart videos (ratio 3.2×, p = 0.0001, 10,000 draws), and an association that should fail (the same group tested for green: 0.4×, p = 0.83). Re-run on 2026-12-23 with the plugin in this repository.
