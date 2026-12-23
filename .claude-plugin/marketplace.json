@@ -16,11 +16,6 @@
       "name": "color-association-test",
       "description": "Tests a color association (for example BLACKPINK and pink) against a set of videos and a comparison set: optional prediction written first, share of the image in the chosen hue, a chance band from 10,000 shuffles, and sensitivity checks, as one chart.",
       "source": "./plugins/color-association-test"
-    },
-    {
-      "name": "color-in-wiki",
-      "description": "Tracks Wikipedia activity around a dated event such as an album release: pageviews, editing activity and color words across the revision history, on one page. Describes attention; does not claim influence.",
-      "source": "./plugins/color-in-wiki"
     }
   ]
 }

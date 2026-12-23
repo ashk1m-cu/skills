@@ -1,9 +1,0 @@
-{
-  "name": "color-in-wiki",
-  "version": "0.1.0",
-  "description": "Tracks Wikipedia activity around a dated event such as an album release: pageviews, editing activity and color words across the revision history, on one page. Describes attention; does not claim influence.",
-  "author": {
-    "name": "ashk1m-cu"
-  },
-  "license": "MIT"
-}
